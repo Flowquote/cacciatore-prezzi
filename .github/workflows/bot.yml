@@ -1,0 +1,29 @@
+name: Cacciatore prezzi
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bot
+jobs:
+  cerca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: visti.json
+          key: visti-${{ github.run_id }}
+          restore-keys: visti-
+      - run: python3 bot.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('visti.json') != ''
+        with:
+          path: visti.json
+          key: visti-${{ github.run_id }}-${{ github.run_attempt }}
